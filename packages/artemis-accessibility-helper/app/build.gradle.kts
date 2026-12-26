@@ -10,8 +10,8 @@ android {
         applicationId = "com.artemis.helper"
         minSdk = 24
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.2.0"
+        versionCode = 7
+        versionName = "2.0.0"
     }
 
     buildTypes {
@@ -31,5 +31,8 @@ android {
 
 dependencies {
     // Pure standard Android SDK APIs (android.accessibilityservice, android.view.accessibility, org.json)
-    // Zero external dependencies to maximize stability, guarantee compatibility, and keep APK under 30KB.
+    // Zero external dependencies for the core accessibility bridge.
+
+    // NEW: OkHttp for WebSocket connection to cloud backend
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }

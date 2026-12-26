@@ -10,12 +10,32 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- NEW: Floating orb overlay -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- NEW: Voice input -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- NEW: Keep alive without OS killing background service -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Android 11+ Package Visibility for launching installed third-party apps -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Local fast path: Timers and Alarms -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="false"
         android:label="@string/app_name"
-        android:supportsRtl="true">
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/network_security_config">
 
+        <!-- EXISTING: Accessibility Service (untouched) -->
         <service
             android:name=".ArtemisAccessibilityService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
@@ -32,9 +52,7 @@
                 android:value="Artemis mobile automation test bridge" />
         </service>
 
-        <!-- Session token drop: only a sender holding WRITE_SECURE_SETTINGS (the adb
-             shell user, the system) can deliver this broadcast, so no ordinary app on
-             the device can set a token of its own and then talk to the loopback server. -->
+        <!-- EXISTING: Token receiver (untouched, backward compat) -->
         <receiver
             android:name=".TokenReceiver"
             android:exported="true"
@@ -43,6 +61,35 @@
                 <action android:name="com.artemis.helper.SET_TOKEN" />
             </intent-filter>
         </receiver>
+
+        <!-- NEW: Floating Orb overlay service -->
+        <service
+            android:name=".ui.FloatingOrbService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Artemis floating AI assistant overlay" />
+        </service>
+
+        <!-- NEW: Setup / Launcher activity -->
+        <activity
+            android:name=".ui.SetupActivity"
+            android:exported="true"
+            android:label="Artemis AI"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Controlled in-app WebView for automated web filtering -->
+        <activity
+            android:name=".webview.WebTaskActivity"
+            android:exported="false"
+            android:label="Artemis Web Assistant"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
     </application>
 

@@ -1,0 +1,206 @@
+{
+  "smartphones": {
+    "category_id": "9355",
+    "query": "Samsung Galaxy",
+    "aspects": {
+      "brand": {
+        "name": "Brand",
+        "value": "Samsung"
+      },
+      "color": {
+        "name": "Color",
+        "value": "Black"
+      },
+      "storage": {
+        "name": "Storage Capacity",
+        "value": "256 GB"
+      },
+      "network": {
+        "name": "Network",
+        "value": "Unlocked"
+      }
+    }
+  },
+  "laptops": {
+    "category_id": "177",
+    "query": "ThinkPad laptop",
+    "aspects": {
+      "brand": {
+        "name": "Brand",
+        "value": "Lenovo"
+      },
+      "ram": {
+        "name": "RAM Size",
+        "value": "16 GB"
+      },
+      "storage": {
+        "name": "SSD Capacity",
+        "value": "512 GB"
+      },
+      "processor": {
+        "name": "Processor",
+        "value": "Intel Core i7"
+      }
+    }
+  },
+  "headphones": {
+    "category_id": "112529",
+    "query": "wireless headphones",
+    "aspects": {
+      "brand": {
+        "name": "Brand",
+        "value": "Sony"
+      },
+      "color": {
+        "name": "Color",
+        "value": "Black"
+      },
+      "connectivity": {
+        "name": "Connectivity",
+        "value": "Bluetooth"
+      },
+      "type": {
+        "name": "Type",
+        "value": "Ear-Cup (Over the Ear)"
+      }
+    }
+  },
+  "shoes": {
+    "category_id": "93427",
+    "query": "Nike running shoes",
+    "aspects": {
+      "brand": {
+        "name": "Brand",
+        "value": "Nike"
+      },
+      "shoe_size": {
+        "name": "US Shoe Size",
+        "value": "10.5"
+      },
+      "color": {
+        "name": "Color",
+        "value": "Black"
+      }
+    }
+  },
+  "guitars": {
+    "category_id": "3858",
+    "query": "Fender electric guitar",
+    "aspects": {
+      "brand": {
+        "name": "Brand",
+        "value": "Fender"
+      },
+      "string_config": {
+        "name": "String Configuration",
+        "value": "6 String"
+      },
+      "body_type": {
+        "name": "Body Type",
+        "value": "Solid"
+      }
+    }
+  },
+  "watches": {
+    "category_id": "14324",
+    "query": "Seiko automatic watch",
+    "aspects": {
+      "brand": {
+        "name": "Brand",
+        "value": "Seiko"
+      },
+      "movement": {
+        "name": "Movement",
+        "value": "Mechanical (Automatic)"
+      },
+      "department": {
+        "name": "Department",
+        "value": "Men"
+      }
+    }
+  },
+  "power_tools": {
+    "category_id": "631",
+    "query": "cordless drill",
+    "aspects": {
+      "brand": {
+        "name": "Brand",
+        "value": "DeWalt"
+      },
+      "voltage": {
+        "name": "Voltage",
+        "value": "20 V"
+      }
+    }
+  },
+  "fragrances": {
+    "category_id": "180345",
+    "query": "Dior Sauvage",
+    "aspects": {
+      "brand": {
+        "name": "Brand",
+        "value": "Dior"
+      },
+      "type": {
+        "name": "Type",
+        "value": "Eau de Parfum"
+      }
+    }
+  },
+  "trading_cards": {
+    "category_id": "183454",
+    "query": "Pokemon Charizard",
+    "aspects": {
+      "game": {
+        "name": "Game",
+        "value": "Pokémon TCG"
+      },
+      "character": {
+        "name": "Character",
+        "value": "Charizard"
+      }
+    }
+  },
+  "consoles": {
+    "category_id": "139971",
+    "query": "PlayStation 5 console",
+    "aspects": {
+      "platform": {
+        "name": "Platform",
+        "value": "Sony PlayStation 5"
+      },
+      "storage": {
+        "name": "Storage Capacity",
+        "value": "825 GB"
+      }
+    }
+  },
+  "bicycles": {
+    "category_id": "177831",
+    "query": "mountain bike",
+    "aspects": {
+      "bike_type": {
+        "name": "Bike Type",
+        "value": "Mountain Bike"
+      },
+      "wheel_size": {
+        "name": "Wheel Size",
+        "value": "29 in"
+      }
+    }
+  },
+  "tablets": {
+    "category_id": "171485",
+    "query": "Apple iPad Pro",
+    "aspects": {
+      "brand": {
+        "name": "Brand",
+        "value": "Apple"
+      },
+      "storage": {
+        "name": "Storage Capacity",
+        "value": "256 GB"
+      }
+    }
+  }
+}

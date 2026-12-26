@@ -1,0 +1,67 @@
+{
+  "baseline_metadata": {
+    "version": "3.2.0-PRE-MIGRATION",
+    "timestamp": "2026-11-19T13:04:00+05:00",
+    "environment": {
+      "os": "Windows",
+      "python_version": "3.14.7",
+      "pytest_version": "9.1.1"
+    }
+  },
+  "unit_test_suite_status": {
+    "total_collected": 42,
+    "total_passed": 42,
+    "total_failed": 0,
+    "total_errors": 0,
+    "pass_rate_percent": 100.0,
+    "modules": [
+      {
+        "file": "tests/test_aspect_discovery_lifecycle.py",
+        "passed": 3,
+        "failed": 0,
+        "status": "PASS"
+      },
+      {
+        "file": "tests/test_aspect_engine.py",
+        "passed": 6,
+        "failed": 0,
+        "status": "PASS"
+      },
+      {
+        "file": "tests/test_generic_task_orchestration.py",
+        "passed": 3,
+        "failed": 0,
+        "status": "PASS"
+      },
+      {
+        "file": "tests/test_task_isolation.py",
+        "passed": 18,
+        "failed": 0,
+        "status": "PASS"
+      },
+      {
+        "file": "tests/test_universal_facet_stripping.py",
+        "passed": 12,
+        "failed": 0,
+        "status": "PASS"
+      }
+    ]
+  },
+  "known_pre_existing_integration_anomalies": [
+    {
+      "script": "scripts/verify_all_issues_and_logics.py",
+      "failure_type": "AttributeError",
+      "root_cause": "Deprecated direct constraint accessor get_constraint('shoe_size').value on NoneType",
+      "status": "KNOWN_LEGACY_FIXTURE_FAILURE",
+      "action_plan": "Scheduled for modernization in Phase 6 & Phase 8"
+    },
+    {
+      "script": "scripts/test_autonomous_ebay_shopping_assistant.py",
+      "failure_type": "backend.storage.shopping_state.StateConflict",
+      "error_message": "A different product requires a separate shopping task",
+      "root_cause": "Session intent commitment attempted without clean task boundary unbinding in gateway_pipeline, directly validating the architectural need for Phase 2 TaskContext Foundation",
+      "status": "KNOWN_LIFECYCLE_ISOLATION_FAILURE",
+      "action_plan": "Directly targeted and resolved in Phase 2: Full-Stack TaskContext & Isolation Foundation"
+    }
+  ]
+}

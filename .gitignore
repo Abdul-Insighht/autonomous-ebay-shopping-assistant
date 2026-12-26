@@ -76,6 +76,7 @@ dmypy.json
 .settings/
 
 # Node & Frontend (Showcase UI)
+node_modules/
 apps/showcase_ui/node_modules/
 apps/showcase_ui/.angular/
 apps/showcase_ui/.angular/cache/
@@ -90,6 +91,9 @@ scratch/
 .artemis_paused
 .artemis_server.json
 *.log
+*.db
+*.db-*
+*.db.backup*
 data_engine.db
 data_engine.db-journal
 .ipc_port
@@ -105,8 +109,22 @@ live_screenshot*.png
 .env
 .env.*
 !.env.example
+.neon
 *.pem
 *.key
+cookies.txt
+live_cookies.txt
+latest_phone_screen.png
+test_diagnostics/
+_legacy_backup/
+*.zip
+*.apk
+What
+SRS/
+reports/
+reference/
+antigravity_ebay_agent_pack/
+updation_need_instructions/
 
 # OS Artifacts
 .DS_Store
@@ -116,3 +134,5 @@ live_screenshot*.png
 .Trashes
 ehthumbs.db
 Thumbs.db
+.neon
+node_modules/

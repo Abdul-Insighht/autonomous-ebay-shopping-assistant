@@ -13,6 +13,7 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.accessibility.AccessibilityNodeInfo;
 
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -162,6 +163,11 @@ public final class GestureController {
             final GestureDescription gesture,
             long timeoutMs
     ) {
+        final com.artemis.helper.ui.FloatingOrbService orb = com.artemis.helper.ui.FloatingOrbService.getInstance();
+        if (orb != null) {
+            orb.setTouchPassThrough(true);
+        }
+
         final CountDownLatch latch = new CountDownLatch(1);
         final AtomicBoolean result = new AtomicBoolean(false);
 
@@ -172,18 +178,27 @@ public final class GestureController {
                     service.dispatchGesture(gesture, new AccessibilityService.GestureResultCallback() {
                         @Override
                         public void onCompleted(GestureDescription gestureDescription) {
+                            if (orb != null) {
+                                orb.setTouchPassThrough(false);
+                            }
                             result.set(true);
                             latch.countDown();
                         }
 
                         @Override
                         public void onCancelled(GestureDescription gestureDescription) {
+                            if (orb != null) {
+                                orb.setTouchPassThrough(false);
+                            }
                             result.set(false);
                             latch.countDown();
                         }
                     }, null);
                 } catch (Throwable t) {
                     Log.w(TAG, "dispatchGesture threw exception", t);
+                    if (orb != null) {
+                        orb.setTouchPassThrough(false);
+                    }
                     result.set(false);
                     latch.countDown();
                 }
@@ -191,8 +206,15 @@ public final class GestureController {
         });
 
         try {
-            return latch.await(timeoutMs, TimeUnit.MILLISECONDS) && result.get();
+            boolean done = latch.await(timeoutMs, TimeUnit.MILLISECONDS) && result.get();
+            if (orb != null) {
+                orb.setTouchPassThrough(false);
+            }
+            return done;
         } catch (InterruptedException e) {
+            if (orb != null) {
+                orb.setTouchPassThrough(false);
+            }
             return false;
         }
     }
@@ -228,5 +250,98 @@ public final class GestureController {
             Thread.currentThread().interrupt();
         }
         return ok.get();
+    }
+
+    /**
+     * Finds and clicks an AccessibilityNodeInfo by view-id, text, or content-description.
+     * Dynamic-first: attempts ACTION_CLICK on the node or its clickable parent;
+     * Coordinate-fallback: taps the center coordinates of node bounds if direct click fails.
+     */
+    public static boolean clickSemanticNode(
+            AccessibilityService service,
+            String resourceId,
+            String text,
+            String contentDesc,
+            long timeoutMs
+    ) {
+        if (service == null) return false;
+        AccessibilityNodeInfo root = service.getRootInActiveWindow();
+        if (root == null) return false;
+
+        AccessibilityNodeInfo targetNode = null;
+        try {
+            // 1. By resource ID
+            if (resourceId != null && !resourceId.trim().isEmpty()) {
+                List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByViewId(resourceId.trim());
+                if (nodes != null && !nodes.isEmpty()) {
+                    targetNode = nodes.get(0);
+                }
+            }
+
+            // 2. By text
+            if (targetNode == null && text != null && !text.trim().isEmpty()) {
+                List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(text.trim());
+                if (nodes != null && !nodes.isEmpty()) {
+                    targetNode = nodes.get(0);
+                }
+            }
+
+            // 3. Search by content description
+            if (targetNode == null && contentDesc != null && !contentDesc.trim().isEmpty()) {
+                targetNode = findNodeByContentDesc(root, contentDesc.trim().toLowerCase());
+            }
+
+            if (targetNode == null) {
+                Log.w(TAG, "clickSemanticNode: Node not found for resId=" + resourceId + " text=" + text);
+                return false;
+            }
+
+            // Dynamic attempt: ACTION_CLICK on the node or its clickable parent
+            AccessibilityNodeInfo clickTarget = targetNode;
+            while (clickTarget != null) {
+                if (clickTarget.isClickable()) {
+                    if (clickTarget.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                        Log.i(TAG, "clickSemanticNode: ACTION_CLICK succeeded on node");
+                        return true;
+                    }
+                }
+                clickTarget = clickTarget.getParent();
+            }
+
+            // Coordinate fallback: tap center coordinates
+            android.graphics.Rect bounds = new android.graphics.Rect();
+            targetNode.getBoundsInScreen(bounds);
+            if (bounds.width() > 0 && bounds.height() > 0) {
+                float cx = bounds.exactCenterX();
+                float cy = bounds.exactCenterY();
+                Log.i(TAG, "clickSemanticNode: falling back to center coordinate tap at (" + cx + ", " + cy + ")");
+                return tap(service, cx, cy, timeoutMs);
+            }
+
+            return false;
+        } catch (Throwable t) {
+            Log.w(TAG, "clickSemanticNode failed", t);
+            return false;
+        } finally {
+            HierarchyDumper.safeRecycle(root);
+            HierarchyDumper.safeRecycle(targetNode);
+        }
+    }
+
+    private static AccessibilityNodeInfo findNodeByContentDesc(AccessibilityNodeInfo root, String lowerDesc) {
+        if (root == null) return null;
+        CharSequence desc = root.getContentDescription();
+        if (desc != null && desc.toString().toLowerCase().contains(lowerDesc)) {
+            return root;
+        }
+        for (int i = 0; i < root.getChildCount(); i++) {
+            AccessibilityNodeInfo child = root.getChild(i);
+            if (child != null) {
+                AccessibilityNodeInfo found = findNodeByContentDesc(child, lowerDesc);
+                if (found != null) return found;
+                HierarchyDumper.safeRecycle(child);
+            }
+        }
+        return null;
     }
 }

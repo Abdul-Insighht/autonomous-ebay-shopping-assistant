@@ -5,13 +5,19 @@ import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
+import com.artemis.helper.network.CloudWebSocketClient;
+import com.artemismobius.app.InstalledAppResolver;
 
 /**
  * Artemis non-exclusive Accessibility Service with foreground keep-alive support.
@@ -79,6 +85,8 @@ public class ArtemisAccessibilityService extends AccessibilityService {
         }
     }
 
+    private BroadcastReceiver packageChangeReceiver;
+
     @Override
     public void onServiceConnected() {
         super.onServiceConnected();
@@ -94,7 +102,7 @@ public class ArtemisAccessibilityService extends AccessibilityService {
             if (info == null) {
                 info = new AccessibilityServiceInfo();
             }
-            info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
+            info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED;
             info.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC;
             info.notificationTimeout = 100;
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
@@ -108,7 +116,10 @@ public class ArtemisAccessibilityService extends AccessibilityService {
             Log.w(TAG, "Failed to dynamically configure AccessibilityServiceInfo", t);
         }
 
-        // 3. Start local loopback command server
+        // 3. Register real-time package install/uninstall/update broadcast monitor
+        registerPackageChangeReceiver();
+
+        // 4. Start local loopback command server
         if (server != null) {
             server.shutdown();
             server = null;
@@ -118,6 +129,69 @@ public class ArtemisAccessibilityService extends AccessibilityService {
         server.setDaemon(true);
         server.start();
         Log.i(TAG, "CommandServer started on port " + DEFAULT_PORT);
+    }
+
+    private void registerPackageChangeReceiver() {
+        if (packageChangeReceiver != null) return;
+        packageChangeReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (intent == null || intent.getAction() == null || intent.getData() == null) return;
+                String action = intent.getAction();
+                String packageName = intent.getData().getSchemeSpecificPart();
+                if (packageName == null || packageName.isEmpty()) return;
+
+                // Invalidate local in-memory cache
+                InstalledAppResolver.invalidateCache();
+
+                CloudWebSocketClient ws = CloudWebSocketClient.getInstance();
+                PackageManager pm = context.getPackageManager();
+
+                if (Intent.ACTION_PACKAGE_ADDED.equals(action)) {
+                    boolean replacing = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false);
+                    if (!replacing) {
+                        String label = packageName;
+                        try {
+                            ApplicationInfo ai = pm.getApplicationInfo(packageName, 0);
+                            CharSequence cs = pm.getApplicationLabel(ai);
+                            if (cs != null) label = cs.toString();
+                        } catch (Exception ignored) {}
+                        Log.i(TAG, "📦 App Installed: " + packageName + " (" + label + ")");
+                        ws.sendPackageEvent("installed", packageName, label);
+                    }
+                } else if (Intent.ACTION_PACKAGE_REMOVED.equals(action)) {
+                    boolean replacing = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false);
+                    if (!replacing) {
+                        Log.i(TAG, "🗑️ App Uninstalled: " + packageName);
+                        ws.sendPackageEvent("uninstalled", packageName, null);
+                    } else {
+                        Log.i(TAG, "🔄 App Updating in progress: " + packageName);
+                        ws.sendPackageEvent("updating", packageName, null);
+                    }
+                } else if (Intent.ACTION_PACKAGE_REPLACED.equals(action)) {
+                    String label = packageName;
+                    try {
+                        ApplicationInfo ai = pm.getApplicationInfo(packageName, 0);
+                        CharSequence cs = pm.getApplicationLabel(ai);
+                        if (cs != null) label = cs.toString();
+                    } catch (Exception ignored) {}
+                    Log.i(TAG, "🔄 App Updated: " + packageName + " (" + label + ")");
+                    ws.sendPackageEvent("updated", packageName, label);
+                }
+            }
+        };
+
+        try {
+            IntentFilter filter = new IntentFilter();
+            filter.addAction(Intent.ACTION_PACKAGE_ADDED);
+            filter.addAction(Intent.ACTION_PACKAGE_REMOVED);
+            filter.addAction(Intent.ACTION_PACKAGE_REPLACED);
+            filter.addDataScheme("package");
+            registerReceiver(packageChangeReceiver, filter);
+            Log.i(TAG, "Real-time package change monitor registered");
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to register package change receiver: " + t.getMessage());
+        }
     }
 
     @Override
@@ -198,11 +272,25 @@ public class ArtemisAccessibilityService extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null) return;
-        if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+        int eventType = event.getEventType();
+        if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             CharSequence pkg = event.getPackageName();
             CharSequence cls = event.getClassName();
             if (pkg != null) currentPackageName = pkg.toString();
             if (cls != null) currentActivityName = cls.toString();
+            try {
+                com.artemis.helper.network.MessageRouter router = com.artemis.helper.network.MessageRouter.getInstance();
+                if (router != null) {
+                    router.notifyWindowStateChanged();
+                }
+            } catch (Throwable ignored) {}
+        } else if (eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            try {
+                com.artemis.helper.network.MessageRouter router = com.artemis.helper.network.MessageRouter.getInstance();
+                if (router != null) {
+                    router.notifyWindowStateChanged();
+                }
+            } catch (Throwable ignored) {}
         }
     }
 
@@ -215,6 +303,12 @@ public class ArtemisAccessibilityService extends AccessibilityService {
     public void onDestroy() {
         super.onDestroy();
         Log.i(TAG, "ArtemisAccessibilityService destroyed");
+        if (packageChangeReceiver != null) {
+            try {
+                unregisterReceiver(packageChangeReceiver);
+            } catch (Throwable ignored) {}
+            packageChangeReceiver = null;
+        }
         stopForegroundNotification();
         if (server != null) {
             server.shutdown();

@@ -12,6 +12,7 @@ import android.util.Log;
 import android.view.Display;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
+import com.artemis.helper.safety.SafetyPolicy;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -126,9 +127,31 @@ public final class HierarchyDumper {
             result.put("width", displayInfo.width);
             result.put("height", displayInfo.height);
 
+            String pkg = "";
+            String act = "";
+            if (service instanceof ArtemisAccessibilityService) {
+                ArtemisAccessibilityService s = (ArtemisAccessibilityService) service;
+                pkg = s.getCurrentPackageName();
+                act = s.getCurrentActivityName();
+                result.put("package", pkg);
+                result.put("activity", act);
+            }
+
+            SafetyPolicy.SensitivityEvaluation eval = SafetyPolicy.evaluateScreen(rootSnapshots, pkg, act);
+            result.put("sensitive_screen", eval.isSensitive);
+            result.put("barrier_type", eval.barrierType);
+            result.put("sensitive_reason", eval.reason);
+
+            if (eval.isSensitive) {
+                result.put("screen_type", "SENSITIVE_BARRIER");
+                for (A11yNode root : rootSnapshots) {
+                    SafetyPolicy.redactSensitiveNode(root);
+                }
+            }
+
             if (rootSnapshots.isEmpty()) {
                 result.put("success", false);
-                result.put("error", "No active window or root node found");
+                result.put("error", eval.isSensitive ? eval.reason : "No active window or root node found");
                 result.put("xml", "");
                 result.put("elements", new JSONArray());
                 return result;
@@ -281,21 +304,31 @@ public final class HierarchyDumper {
         } catch (InterruptedException ignored) {}
 
         Bitmap bitmap = bitmapRef.get();
+        boolean isSensitive = dumpData.optBoolean("sensitive_screen", false);
         if (bitmap != null) {
-            try {
-                ByteArrayOutputStream baos = new ByteArrayOutputStream(bitmap.getWidth() * bitmap.getHeight() / 4);
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 80, baos);
-                byte[] jpegBytes = baos.toByteArray();
-                String base64Str = Base64.encodeToString(jpegBytes, Base64.NO_WRAP);
-                dumpData.put("screenshot_base64", base64Str);
-                dumpData.put("has_screenshot", true);
-                dumpData.put("width", bitmap.getWidth());
-                dumpData.put("height", bitmap.getHeight());
-            } catch (Throwable t) {
-                Log.w(TAG, "Failed to compress screenshot to JPEG Base64", t);
-                try { dumpData.put("has_screenshot", false); } catch (Throwable ignored) {}
-            } finally {
+            if (isSensitive) {
+                try {
+                    dumpData.put("has_screenshot", false);
+                    dumpData.put("screenshot_suppressed", true);
+                    dumpData.put("screenshot_suppression_reason", "SENSITIVE_SCREEN_PROTECTION: " + dumpData.optString("barrier_type"));
+                } catch (Throwable ignored) {}
                 bitmap.recycle();
+            } else {
+                try {
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream(bitmap.getWidth() * bitmap.getHeight() / 4);
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 80, baos);
+                    byte[] jpegBytes = baos.toByteArray();
+                    String base64Str = Base64.encodeToString(jpegBytes, Base64.NO_WRAP);
+                    dumpData.put("screenshot_base64", base64Str);
+                    dumpData.put("has_screenshot", true);
+                    dumpData.put("width", bitmap.getWidth());
+                    dumpData.put("height", bitmap.getHeight());
+                } catch (Throwable t) {
+                    Log.w(TAG, "Failed to compress screenshot to JPEG Base64", t);
+                    try { dumpData.put("has_screenshot", false); } catch (Throwable ignored) {}
+                } finally {
+                    bitmap.recycle();
+                }
             }
         } else {
             try {

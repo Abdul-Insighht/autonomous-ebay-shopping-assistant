@@ -1,5 +1,10 @@
 # 🛍️ Autonomous eBay Shopping Assistant
 
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![eBay API](https://img.shields.io/badge/eBay-Browse%20%26%20Taxonomy%20APIs-E53238)](https://developer.ebay.com/)
+[![WebSockets](https://img.shields.io/badge/Mobile-WebSocket%20Automation-0891B2)](https://github.com/Abdul-Insighht/autonomous-ebay-shopping-assistant)
+
+
 > **Ultra-Low Latency Dual-Engine Autonomous Shopping Assistant with Android Floating Orb Integration & Official eBay Browse API.**
 
 ---
